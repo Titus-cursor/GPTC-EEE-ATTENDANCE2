@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registration - Government Polytechnic College, EEE</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="electricity-background"></div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>GOVERNMENT POLYTECHNIC COLLEGE, EEE</h1>
+        </div>
+        
+        <div class="registration-container">
+            <h2 id="registrationTitle" style="margin-bottom: 30px; color: #2c3e50;">Registration</h2>
+            
+            <form id="registrationForm" onsubmit="handleFormSubmit(event)">
+                <!-- Professor Registration Fields -->
+                <div id="professorFields" style="display: none;">
+                    <div class="form-group">
+                        <label for="name">Name *</label>
+                        <input type="text" id="name" name="name" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="phone">Phone Number *</label>
+                        <input type="tel" id="phone" name="phone" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email">Email Address (Gmail) *</label>
+                        <input type="email" id="email" name="email" required placeholder="example@gmail.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="estate">Estate *</label>
+                        <select id="estate" name="estate" required>
+                            <option value="">Select Estate</option>
+                            <option value="HOD">HOD</option>
+                            <option value="Lecturer">Lecturer</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Student Registration Fields -->
+                <div id="studentFields" style="display: none;">
+                    <div class="form-group">
+                        <label for="studentName">Name *</label>
+                        <input type="text" id="studentName" name="name" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="registerNumber">Register Number *</label>
+                        <input type="text" id="registerNumber" name="registerNumber" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="rollNumber">Roll Number *</label>
+                        <input type="text" id="rollNumber" name="rollNumber" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="studentPhone">Phone Number *</label>
+                        <input type="tel" id="studentPhone" name="phone" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="studentEmail">Email Address (Gmail) *</label>
+                        <input type="email" id="studentEmail" name="email" required placeholder="example@gmail.com">
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-success">Register</button>
+            </form>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        window.addEventListener('DOMContentLoaded', function() {
+            const session = getCurrentSession();
+            
+            if (!session || !session.isNew) {
+                window.location.href = 'index.html';
+                return;
+            }
+            
+            const role = session.role;
+            const title = document.getElementById('registrationTitle');
+            
+            if (role === 'professor') {
+                title.textContent = 'Professor Registration';
+                document.getElementById('professorFields').style.display = 'block';
+            } else if (role === 'student') {
+                title.textContent = 'Student Registration';
+                document.getElementById('studentFields').style.display = 'block';
+            }
+        });
+        
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            const session = getCurrentSession();
+            if (!session) {
+                alert('Session expired. Please login again.');
+                window.location.href = 'index.html';
+                return;
+            }
+            
+            const role = session.role;
+            const formData = {};
+            
+            // Disable submit button to prevent double submission
+            const submitButton = event.target.querySelector('button[type="submit"]');
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.textContent = 'Registering...';
+            }
+            
+            try {
+                if (role === 'professor') {
+                    formData.name = document.getElementById('name').value.trim();
+                    formData.phone = document.getElementById('phone').value.trim();
+                    formData.email = document.getElementById('email').value.trim();
+                    formData.estate = document.getElementById('estate').value;
+                    
+                    if (!formData.name || !formData.phone || !formData.email || !formData.estate) {
+                        throw new Error('Please fill in all required fields');
+                    }
+                } else if (role === 'student') {
+                    formData.name = document.getElementById('studentName').value.trim();
+                    formData.registerNumber = document.getElementById('registerNumber').value.trim();
+                    formData.rollNumber = document.getElementById('rollNumber').value.trim();
+                    formData.phone = document.getElementById('studentPhone').value.trim();
+                    formData.email = document.getElementById('studentEmail').value.trim();
+                    
+                    if (!formData.name || !formData.registerNumber || !formData.rollNumber || !formData.phone || !formData.email) {
+                        throw new Error('Please fill in all required fields');
+                    }
+                } else {
+                    throw new Error('Invalid role');
+                }
+                
+                const success = handleRegistration(formData, role);
+                
+                if (success) {
+                    // Show success message
+                    const successMsg = document.createElement('div');
+                    successMsg.style.cssText = 'position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #27ae60; color: white; padding: 15px 30px; border-radius: 5px; z-index: 10000; box-shadow: 0 4px 6px rgba(0,0,0,0.1);';
+                    successMsg.textContent = 'Registration successful! Redirecting...';
+                    document.body.appendChild(successMsg);
+                    
+                    // Verify session was set before redirect
+                    setTimeout(() => {
+                        const verifySession = getCurrentSession();
+                        if (!verifySession || verifySession.email !== formData.email) {
+                            alert('Session verification failed. Please try logging in.');
+                            window.location.href = 'index.html';
+                        }
+                    }, 50);
+                } else {
+                    // Re-enable button on failure
+                    if (submitButton) {
+                        submitButton.disabled = false;
+                        submitButton.textContent = 'Register';
+                    }
+                }
+            } catch (error) {
+                console.error('Registration form error:', error);
+                alert(error.message || 'An error occurred. Please try again.');
+                // Re-enable button on error
+                if (submitButton) {
+                    submitButton.disabled = false;
+                    submitButton.textContent = 'Register';
+                }
+            }
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Government Polytechnic College, EEE</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="electricity-background"></div>
+    
+    <div class="login-container">
+        <div class="header">
+            <h1>GOVERNMENT POLYTECHNIC COLLEGE, EEE</h1>
+        </div>
+        
+        <div class="login-tabs">
+            <button class="login-tab active" onclick="switchTab('professor')">Professor Login</button>
+            <button class="login-tab" onclick="switchTab('student')">Student Login</button>
+        </div>
+        
+        <form id="loginForm" onsubmit="handleFormSubmit(event)">
+            <div class="form-group">
+                <label for="email">Email Address (Gmail)</label>
+                <input type="email" id="email" name="email" required placeholder="example@gmail.com">
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required>
+                <small style="color: #666; margin-top: 5px; display: block;">
+                    <span id="passwordHint">Professors: "EEE LECTURER" | Students: "EEE STUDENT"</span>
+                </small>
+            </div>
+            
+            <button type="submit" class="btn">Login</button>
+        </form>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        let currentRole = 'professor';
+        
+        function switchTab(role) {
+            currentRole = role;
+            const tabs = document.querySelectorAll('.login-tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const hint = document.getElementById('passwordHint');
+            if (role === 'professor') {
+                hint.textContent = 'Professors: "EEE LECTURER"';
+            } else {
+                hint.textContent = 'Students: "EEE STUDENT"';
+            }
+        }
+        
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            handleLogin(email, password, currentRole);
+        }
+        
+        // Check if already logged in
+        window.addEventListener('DOMContentLoaded', function() {
+            const session = getCurrentSession();
+            if (session && !session.isNew) {
+                window.location.href = 'dashboard.html';
+            }
+        });
+    </script>
+</body>
+</html>
+

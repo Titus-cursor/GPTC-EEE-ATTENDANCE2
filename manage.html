@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage - Government Polytechnic College, EEE</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="electricity-background"></div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>GOVERNMENT POLYTECHNIC COLLEGE, EEE</h1>
+        </div>
+        
+        <div class="nav-bar">
+            <div class="manage-menu">
+                <button class="manage-btn" onclick="window.location.href='dashboard.html'">← Back to Dashboard</button>
+            </div>
+        </div>
+        
+        <div class="manage-container">
+            <div id="contentArea">
+                <!-- Content will be loaded based on view parameter -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Edit Student Modal -->
+    <div id="editStudentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Student Profile</h2>
+                <button class="close-btn" onclick="closeEditStudentModal()">&times;</button>
+            </div>
+            <form id="editStudentForm" onsubmit="saveStudentEdit(event)">
+                <div class="form-group">
+                    <label for="editStudentName">Name *</label>
+                    <input type="text" id="editStudentName" required>
+                </div>
+                <div class="form-group">
+                    <label for="editStudentRegister">Register Number *</label>
+                    <input type="text" id="editStudentRegister" required>
+                </div>
+                <div class="form-group">
+                    <label for="editStudentRoll">Roll Number *</label>
+                    <input type="text" id="editStudentRoll" required>
+                </div>
+                <div class="form-group">
+                    <label for="editStudentPhone">Phone Number *</label>
+                    <input type="tel" id="editStudentPhone" required>
+                </div>
+                <div class="form-group">
+                    <label for="editStudentEmail">Email Address (Gmail) *</label>
+                    <input type="email" id="editStudentEmail" required readonly>
+                    <small style="color: #666;">Email cannot be changed</small>
+                </div>
+                <div style="margin-top: 20px; display: flex; gap: 10px;">
+                    <button type="submit" class="btn btn-success">Save Changes</button>
+                    <button type="button" class="btn" onclick="closeEditStudentModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        let currentUser = null;
+        let editingStudentEmail = null;
+        
+        window.addEventListener('DOMContentLoaded', function() {
+            currentUser = checkSession();
+            if (!currentUser) return;
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            const view = urlParams.get('view') || 'profile';
+            
+            loadView(view);
+        });
+        
+        function loadView(view) {
+            const contentArea = document.getElementById('contentArea');
+            
+            switch(view) {
+                case 'profile':
+                    loadMyProfile();
+                    break;
+                case 'professors':
+                    loadProfessorsList();
+                    break;
+                case 'students':
+                    loadStudentsList();
+                    break;
+                case 'editStudent':
+                    if (currentUser.role === 'professor') {
+                        loadEditStudentForm();
+                    } else {
+                        alert('Only professors can edit student profiles.');
+                        window.location.href = 'manage.html?view=students';
+                    }
+                    break;
+                case 'deleteStudent':
+                    if (currentUser.role === 'professor') {
+                        loadDeleteStudentForm();
+                    } else {
+                        alert('Only professors can delete students.');
+                        window.location.href = 'manage.html?view=students';
+                    }
+                    break;
+                default:
+                    loadMyProfile();
+            }
+        }
+        
+        function loadMyProfile() {
+            const user = getCurrentSession();
+            const contentArea = document.getElementById('contentArea');
+            
+            if (user.role === 'professor') {
+                contentArea.innerHTML = `
+                    <div class="profile-section">
+                        <h2>My Profile</h2>
+                        <div class="profile-info">
+                            <div class="info-item">
+                                <div class="info-label">Name</div>
+                                <div class="info-value">${user.name || 'N/A'}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Email</div>
+                                <div class="info-value">${user.email || 'N/A'}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Phone Number</div>
+                                <div class="info-value">${user.phone || 'N/A'}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Estate</div>
+                                <div class="info-value">${user.estate || 'N/A'}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                contentArea.innerHTML = `
+                    <div class="profile-section">
+                        <h2>My Profile</h2>
+                        <div class="profile-info">
+                            <div class="info-item">
+                                <div class="info-label">Name</div>
+                                <div class="info-value">${user.name || 'N/A'}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Email</div>
+                                <div class="info-value">${user.email || 'N/A'}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Register Number</div>
+                                <div class="info-value">${user.registerNumber || 'N/A'}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Roll Number</div>
+                                <div class="info-value">${user.rollNumber || 'N/A'}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Phone Number</div>
+                                <div class="info-value">${user.phone || 'N/A'}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+        
+        function loadProfessorsList() {
+            const professors = getAllProfessors();
+            const contentArea = document.getElementById('contentArea');
+            
+            if (professors.length === 0) {
+                contentArea.innerHTML = '<div class="no-records">No professors registered yet.</div>';
+                return;
+            }
+            
+            let tableRows = professors.map(prof => `
+                <tr>
+                    <td>${prof.name || 'N/A'}</td>
+                    <td>${prof.email || 'N/A'}</td>
+                    <td>${prof.phone || 'N/A'}</td>
+                    <td>${prof.estate || 'N/A'}</td>
+                </tr>
+            `).join('');
+            
+            contentArea.innerHTML = `
+                <div class="users-list">
+                    <h2>All Professors</h2>
+                    <table class="users-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Phone Number</th>
+                                <th>Estate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableRows}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+        
+        function loadStudentsList() {
+            const students = sortStudentsAlphabetically(getAllStudents());
+            const contentArea = document.getElementById('contentArea');
+            
+            if (students.length === 0) {
+                contentArea.innerHTML = '<div class="no-records">No students registered yet.</div>';
+                return;
+            }
+            
+            let tableRows = students.map(student => `
+                <tr>
+                    <td>${student.name || 'N/A'}</td>
+                    <td>${student.email || 'N/A'}</td>
+                    <td>${student.registerNumber || 'N/A'}</td>
+                    <td>${student.rollNumber || 'N/A'}</td>
+                    <td>${student.phone || 'N/A'}</td>
+                    ${currentUser.role === 'professor' ? `<td><div class="action-buttons"><button class="btn btn-small" onclick="openEditStudentModal('${student.email}')">Edit</button><button class="btn btn-small btn-danger" onclick="deleteStudent('${student.email}')">Delete</button></div></td>` : ''}
+                </tr>
+            `).join('');
+            
+            contentArea.innerHTML = `
+                <div class="users-list">
+                    <h2>All Students</h2>
+                    <table class="users-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Register Number</th>
+                                <th>Roll Number</th>
+                                <th>Phone Number</th>
+                                ${currentUser.role === 'professor' ? '<th>Actions</th>' : ''}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tableRows}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+        
+        function loadEditStudentForm() {
+            const contentArea = document.getElementById('contentArea');
+            contentArea.innerHTML = `
+                <div class="profile-section">
+                    <h2>Edit Student Profile</h2>
+                    <p>Select a student from the list below to edit their profile.</p>
+                    <div style="margin-top: 20px;">
+                        <a href="manage.html?view=students" class="btn">View Students List</a>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function loadDeleteStudentForm() {
+            const contentArea = document.getElementById('contentArea');
+            contentArea.innerHTML = `
+                <div class="profile-section">
+                    <h2>Delete Student</h2>
+                    <p>Select a student from the list below to delete their profile.</p>
+                    <div style="margin-top: 20px;">
+                        <a href="manage.html?view=students" class="btn">View Students List</a>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function openEditStudentModal(email) {
+            const student = getUserByEmail(email);
+            if (!student) {
+                alert('Student not found.');
+                return;
+            }
+            
+            editingStudentEmail = email;
+            document.getElementById('editStudentName').value = student.name || '';
+            document.getElementById('editStudentRegister').value = student.registerNumber || '';
+            document.getElementById('editStudentRoll').value = student.rollNumber || '';
+            document.getElementById('editStudentPhone').value = student.phone || '';
+            document.getElementById('editStudentEmail').value = student.email || '';
+            
+            document.getElementById('editStudentModal').classList.add('show');
+        }
+        
+        function closeEditStudentModal() {
+            document.getElementById('editStudentModal').classList.remove('show');
+            editingStudentEmail = null;
+        }
+        
+        function saveStudentEdit(event) {
+            event.preventDefault();
+            if (!editingStudentEmail) return;
+            
+            const student = getUserByEmail(editingStudentEmail);
+            if (!student) return;
+            
+            student.name = document.getElementById('editStudentName').value;
+            student.registerNumber = document.getElementById('editStudentRegister').value;
+            student.rollNumber = document.getElementById('editStudentRoll').value;
+            student.phone = document.getElementById('editStudentPhone').value;
+            
+            saveUser(student);
+            alert('Student profile updated successfully!');
+            closeEditStudentModal();
+            loadStudentsList();
+        }
+        
+        function deleteStudent(email) {
+            const student = getUserByEmail(email);
+            if (!student) {
+                alert('Student not found.');
+                return;
+            }
+            
+            if (confirm(`Are you sure you want to delete ${student.name}? This action cannot be undone.`)) {
+                deleteUser(email);
+                alert('Student deleted successfully!');
+                loadStudentsList();
+            }
+        }
+        
+        // Close modal when clicking outside
+        window.addEventListener('click', function(event) {
+            const modal = document.getElementById('editStudentModal');
+            if (event.target === modal) {
+                closeEditStudentModal();
+            }
+        });
+    </script>
+</body>
+</html>
+
